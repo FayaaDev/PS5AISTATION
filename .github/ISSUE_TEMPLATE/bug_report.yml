@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a failure or regression.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: Use sanitized text only. Omit private data, binaries and exploit instructions.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Revision, firmware, title ID, install type and profile, as applicable.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: What were you doing, what did you expect, and where did it first fail?
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Relevant log excerpt or last known working version

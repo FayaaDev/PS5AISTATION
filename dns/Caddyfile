@@ -1,0 +1,4 @@
+http://ps5.home.arpa {
+	header Content-Type "text/plain; charset=utf-8"
+	respond / "OK" 200
+}

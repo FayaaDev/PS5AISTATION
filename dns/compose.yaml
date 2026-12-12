@@ -1,0 +1,22 @@
+name: ps5-lan-health
+services:
+  dnsmasq:
+    build: .
+    command:
+      - --keep-in-foreground
+      - --conf-file=/dev/null
+      - --no-hosts
+      - --local=/ps5.home.arpa/
+      - --host-record=ps5.home.arpa,${LAN_IP:?Set LAN_IP in .env}
+    ports:
+      - "${LAN_IP}:53:53/udp"
+      - "${LAN_IP}:53:53/tcp"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.11-alpine
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - "${LAN_IP}:80:80"
+    restart: unless-stopped

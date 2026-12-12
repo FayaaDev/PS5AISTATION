@@ -1,0 +1,66 @@
+services:
+  telegram-huihui:
+    image: ps5llm-telegram-tools:local
+    build:
+      context: ./scripts
+      dockerfile: telegram-internet.Dockerfile
+    restart: unless-stopped
+    entrypoint: ["bun", "/app/telegram-huihui.mjs"]
+    environment:
+      TELEGRAM_OWNER_ID: ${TELEGRAM_OWNER_ID:-}
+      PS5LM_URL: ${PS5LM_URL:-http://host.docker.internal:8081}
+      PS5LM_MODEL: ${PS5LM_MODEL:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./scripts/telegram-huihui.mjs:/app/telegram-huihui.mjs:ro
+      - ./scripts/telegram-internet.mjs:/app/telegram-internet.mjs:ro
+      - ./scripts/telegram-workspace.mjs:/app/telegram-workspace.mjs:ro
+      - workspace-ipc:/ipc
+    secrets:
+      - source: telegram-token
+        target: telegram-token
+    depends_on:
+      - tor
+      - workspace
+
+  workspace:
+    build:
+      context: ./scripts
+      dockerfile: telegram-workspace.Dockerfile
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, KILL, SETGID, SETUID]
+    mem_limit: 384m
+    cpus: 1
+    pids_limit: 48
+    tmpfs:
+      - /work:size=128m,mode=1777,nosuid,nodev
+      - /tmp:size=40m,mode=1777,nosuid,nodev,noexec
+    volumes:
+      - workspace-ipc:/ipc
+      - ./scripts/telegram-workspace.py:/app/telegram-workspace.py:ro
+      - ./scripts/skills:/skills:ro
+    healthcheck:
+      test: ["CMD", "test", "-S", "/ipc/workspace.sock"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+
+  tor:
+    image: ps5llm-telegram-tools:local
+    restart: unless-stopped
+    user: debian-tor
+    entrypoint: ["tor", "--RunAsDaemon", "0", "--SocksPort", "0.0.0.0:9050 OnionTrafficOnly"]
+
+secrets:
+  telegram-token:
+    file: ${TELEGRAM_TOKEN_FILE:-./secrets/telegram-token}
+
+volumes:
+  workspace-ipc:

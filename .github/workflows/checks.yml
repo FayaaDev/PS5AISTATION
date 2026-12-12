@@ -1,0 +1,23 @@
+name: Offline checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - uses: astral-sh/setup-uv@v6
+      - run: bun run checks.mjs
+      - run: bun test
+      - run: bun build ps5llm/benchmarks/*.mjs ps5llm/integrations/telegram/scripts/*.mjs .opencode/plugins/howtorun/tui.tsx --target=bun --packages=external --outdir="$RUNNER_TEMP/check"
+      - run: uv run --no-project python -m py_compile ps5llm/integrations/telegram/scripts/telegram-workspace.py
+      - run: sh -n dns/setup.sh
+      - run: docker compose --env-file .env.example config --quiet
+        working-directory: dns
+      - run: docker compose --env-file .env.example config --quiet
+        working-directory: ps5llm/integrations/telegram
+      - run: docker run --rm --network none -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 dir --redact /repo

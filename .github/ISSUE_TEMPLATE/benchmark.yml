@@ -1,0 +1,28 @@
+name: Benchmark
+description: Share inference measurements and the settings behind them.
+title: "[Benchmark] "
+body:
+  - type: markdown
+    attributes:
+      value: Use sanitized text only. Omit personal paths, private prompts, binaries and exploit instructions.
+  - type: textarea
+    id: setup
+    attributes:
+      label: Test configuration
+      description: Revision, firmware, title ID, model variant, quantization, profile, context, expert and KV caches, speculation and streaming method.
+    validations:
+      required: true
+  - type: textarea
+    id: workload
+    attributes:
+      label: Workload and run order
+      description: Identify the benchmark or describe the prompts. Include token counts and any settings changed between runs.
+    validations:
+      required: true
+  - type: textarea
+    id: measurements
+    attributes:
+      label: Results
+      description: Separate prefill and decode (tokens/s) and first and repeated requests. Include free memory if measured. Mark missing measurements explicitly.
+    validations:
+      required: true

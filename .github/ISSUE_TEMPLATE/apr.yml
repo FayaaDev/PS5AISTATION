@@ -1,0 +1,32 @@
+name: APR investigation
+description: Report package startup findings or hardware APR evidence.
+title: "[APR] "
+body:
+  - type: markdown
+    attributes:
+      value: Use existing observations. Do not repeat the known black-screen launch for this report. Share sanitized text only, without private data, binaries or exploit instructions. Fixes are welcome by PR.
+  - type: textarea
+    id: setup
+    attributes:
+      label: Firmware and build
+      description: Include the title ID, revision, folder or package, whether shards were bundled, and package size or hash if known.
+    validations:
+      required: true
+  - type: textarea
+    id: stages
+    attributes:
+      label: Which stages succeeded or failed?
+      description: Distinguish offline checks, installation, startup logs, inference and hardware activity. Mark untested stages.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Observations and evidence
+      description: Include relevant errors or fallback lines. For hardware APR, include both `PS5 APR active` and nonzero `apr_sync` during generation from the same run.
+    validations:
+      required: true
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Possible explanation or related PR
