@@ -4,14 +4,6 @@ We ran an **uncensored 35B language model on a PlayStation 5**, gave it a **114,
 
 This work builds on **[cobanov/PS5LM](https://github.com/cobanov/PS5LM)** ([official site](https://ps5lm.cobanov.dev/)). Our coding agent interacted with the console through **[phantomptr/PS5Upload](https://github.com/phantomptr/ps5upload)** and its MCP server.
 
-## What we wanted to find out
-
-Could we leave a model on the PS5 and talk to it from a phone? The two model files alone took up more than 23 GB. We couldn't keep all the weights in memory at once. Instead, PS5LM read the experts it needed from the internal SSD and kept frequently used weights in an 8 GiB cache.
-
-The first real test was a short reply. Later, the PS5 answered a Telegram message with the 112K profile loaded. The request used 1,220 input tokens and generated 243. **We verified the configured window, not recall across 112K tokens.** We canceled a 107,119-token test because the console had one inference slot and a Telegram message was waiting.
-
-An agent helped us move the files, change profiles, read logs and check the replies. We've kept the [agent workflow](docs/agent-setup.md) alongside the [manual setup](ps5llm/docs/setup.md) so you can use either.
-
 ## Choose a project
 
 | Start here | What runs where | Recorded status |
@@ -20,7 +12,7 @@ An agent helped us move the files, change profiles, read logs and check the repl
 | [DNS](dns/README.md) | Independent DNS and web services on Ubuntu | Original deployment operational; see the scope of the portable version |
 | [Telegram](ps5llm/integrations/telegram/README.md) | Optional Docker bridge on another computer | Delivered replies from the PS5 |
 | [Benchmarks](ps5llm/benchmarks/README.md) | Bun client against a running server | [Original Qwen results](ps5llm/benchmarks/results/qwen4-35b.md) |
-| [APR investigation](ps5llm/experiments/apr/README.md) | Hardware-assisted streaming experiment | **Help wanted** |
+| [APR investigation](ps5llm/experiments/apr/README.md) | Hardware-assisted streaming experiment | **PR Welcomed** |
 
 **DNS isn't an inference dependency.** If you already have a compatible PS5LM runtime, go straight to [getting started](docs/getting-started.md). The runtime and weights are external downloads.
 
@@ -32,7 +24,7 @@ An agent helped us move the files, change profiles, read logs and check the repl
 | Runtime | PS5LLM-MoE folder build, firmware 11.40 |
 | Weight reads | Software `pread` from internal SSD |
 | Memory | 8 GiB expert cache, `q4_0` key and value caches |
-| Context | [32K rollback, 64K baseline, 112K experiment](ps5llm/profiles/README.md) |
+| Context | [112K](ps5llm/profiles/README.md) |
 | Generation | `ngram-mod` speculative decoding, one slot |
 
 The PS5 generates the text. Telegram and optional web tools use external services. See the [architecture](docs/architecture.md), [glossary](docs/glossary.md) and [FAQ](docs/faq.md).
@@ -43,10 +35,14 @@ The PS5 generates the text. Telegram and optional web tools use external service
 
 See [PS5Upload MCP](docs/ps5upload-mcp.md) for console access. You can also use the [HTTP API](ps5llm/docs/api.md) without MCP.
 
-## Help wanted: APR on PS5 firmware 11.40
+## APR on PS5 firmware 11.40
 
-The minimal package passed all 2,077 block checks and installed. Launching it produced a black screen before a fresh application log appeared. The working folder build reads weights with `pread`; we have no evidence of hardware APR during inference.
+**APR is the PS5’s hardware-assisted way to move data from the internal SSD into memory.** [PS5LM can use it](https://github.com/cobanov/PS5LM/blob/95dc512fc3b469341e8f42e72203ec0df78b08b1/docs/APR-TURBO.md) to start loading parts of a model while the GPU is still working.
+
+Our 35B model takes up about 21.8 GiB on disk. It’s a Mixture-of-Experts model, which means each token uses only a subset of the model’s weights, called *experts*. We keep 8 GiB of expert weights in memory. When the model needs an expert that isn’t in that cache, it has to fetch the weights from the SSD. If APR can bring them in early enough, the GPU spends less time waiting between tokens.
+
+**What happened on 11.40:** Our working build streams weights using software `pread` calls. The package we built to test APR installed but launched to a black screen before the app wrote a startup log. We couldn’t verify hardware APR or measure a speedup on this console.
 
 If you recognize the failure, [review the evidence](ps5llm/experiments/apr/README.md) and open an issue with your firmware and observations. **Found a fix? Please submit a pull request** describing what changed and how you verified it.
 
-Next up: compare Huihui decode rates across profiles, measure long-context recall with the slot free, and collect results from other consoles. See [Contributing](CONTRIBUTING.md), [credits](ACKNOWLEDGEMENTS.md) and the [MIT license for original work](LICENSE).
+ See [Contributing](CONTRIBUTING.md), [credits](ACKNOWLEDGEMENTS.md) and the [MIT license for original work](LICENSE).
