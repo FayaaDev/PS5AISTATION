@@ -1,0 +1,110 @@
+diff --git a/ps5/app/main.cpp b/ps5/app/main.cpp
+index 478aeba..8181eaa 100644
+--- a/ps5/app/main.cpp
++++ b/ps5/app/main.cpp
+@@ -154,7 +154,8 @@ constexpr int          kPort        = 8081;
+ // Both homes' models are listed: a model saved to the app's storage still
+ // loads once full storage opens.
+ std::vector<std::string> model_dirs() {
+-    return { "/data/PS5LM/models", sandbox_path("/download0/PS5LM/models"), "/mnt/ext0/PS5LM/models",
++    return { "/data/PS5LM/models", "/data/PS5LM/models/huihui",
++             sandbox_path("/download0/PS5LM/models"), "/mnt/ext0/PS5LM/models",
+              "/mnt/usb0/PS5LM/models", "/mnt/usb1/PS5LM/models", "/mnt/usb0", "/mnt/usb1" };
+ }
+
+@@ -415,6 +416,9 @@ double free_gib(const std::string & dir) {
+ }
+
+ std::string base_name(const std::string & path) {
++    if (path == kHuihui) {
++        return "Huihui Qwen4 35B";
++    }
+     std::string n = path.substr(path.find_last_of('/') + 1);
+     if (n.size() > 5 && n.compare(n.size() - 5, 5, ".gguf") == 0) {
+         n.resize(n.size() - 5);
+diff --git a/ps5/app/model_plan.cpp b/ps5/app/model_plan.cpp
+index 9c5b4b3..bb3ddce 100644
+--- a/ps5/app/model_plan.cpp
++++ b/ps5/app/model_plan.cpp
+@@ -382,6 +382,18 @@ ModelInfo read_model_info(const std::string & path) {
+         std::setvbuf(r.f, nullptr, _IOFBF, 1 << 20);
+     }
+     ModelInfo m = parse_model_info(r, path, 0);
++    if (path == kHuihui && m.ok) {
++        struct stat second = {};
++        if (m.file_bytes != 11876524128ULL ||
++            stat("/data/PS5LM/models/huihui/Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf", &second) != 0 ||
++            second.st_size != 11520258240LL) {
++            m.ok = false;
++            m.error = "Huihui: missing or incomplete GGUF shards";
++        } else {
++            m.file_bytes += second.st_size;
++        }
++        return m;
++    }
+     m.mmproj = find_mmproj(path, m.n_embd);
+     if (!m.mmproj.empty()) {
+         struct stat st = {};
+@@ -473,6 +485,25 @@ Plan plan_model(const ModelInfo & m, double budget_gib, uint32_t ctx_cap, const
+         dmode = "off";
+     }
+     Plan p;
++    // The original Qwen files have identical names outside the Huihui folder.
++    if (m.path == kHuihui) {
++        if (!m.ok || m.file_bytes != 23396782368ULL) {
++            p.why = m.error.empty() ? "Incomplete Huihui model" : m.error;
++            return p;
++        }
++        p.fits = true;
++        p.ctx = 114688;
++        p.kv_type = "q4_0";
++        p.kv_gib = kv_bytes_per_token(m, p.kv_type) * p.ctx / kGiB;
++        p.why = "112K context, q4_0, 8 GiB MoE streaming cache";
++        p.args = { "-m", m.path, "--moe-stream", "--moe-cache-mib", "8192", "-ngl", "999",
++                   "-fit", "off", "-lm", "none", "-lzm", "off", "-c", std::to_string(p.ctx),
++                   "-fa", "on", "-ctk", p.kv_type, "-ctv", p.kv_type, "-np", "1", "-ctxcp", "1",
++                   "-cram", "0", "--host", "0.0.0.0", "--port", "8081", "-lv", "4",
++                   "--spec-type", "ngram-mod", "--spec-ngram-mod-n-min", "24",
++                   "--spec-ngram-mod-n-max", "128" };
++        return p;
++    }
+     const Preset * preset = find_preset(m);
+     if (preset && preset->max_ctx) {
+         ctx_cap = std::min(ctx_cap, preset->max_ctx);
+diff --git a/ps5/app/model_plan.hpp b/ps5/app/model_plan.hpp
+index 25a6033..44e6924 100644
+--- a/ps5/app/model_plan.hpp
++++ b/ps5/app/model_plan.hpp
+@@ -16,6 +16,8 @@
+
+ namespace ps5lm {
+
++inline constexpr char kHuihui[] = "/data/PS5LM/models/huihui/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf";
++
+ struct ModelInfo {
+     std::string path;
+     std::string file_name;
+diff --git a/ps5/app/model_plan_test.cpp b/ps5/app/model_plan_test.cpp
+index 1397cd6..8489980 100644
+--- a/ps5/app/model_plan_test.cpp
++++ b/ps5/app/model_plan_test.cpp
+@@ -56,6 +56,19 @@ bool has_args(const ps5lm::Plan & p, const char * flag, const char * value) {
+
+ int main(int argc, char ** argv) {
+     const double budget = 11.38;
++    {
++        ps5lm::ModelInfo h;
++        h.path = ps5lm::kHuihui;
++        h.ok = true;
++        h.file_bytes = 11876524128ULL;
++        assert(!ps5lm::plan_model(h, budget).fits);
++        h.file_bytes = 23396782368ULL;
++        const auto p = ps5lm::plan_model(h, budget);
++        assert(p.fits && p.ctx == 114688 && has_args(p, "-c", "114688"));
++        assert(has_args(p, "--moe-stream", "--moe-cache-mib") && has_args(p, "--moe-cache-mib", "8192"));
++        h.path.erase(h.path.find("huihui/"), 7);
++        assert(!ps5lm::plan_model(h, budget).fits);
++    }
+
+     // A decision model (Clef is Qwen 3.5 9B with a decision head): found from
+     // "<arch>.decision.type", a wide ubatch, a 4k cap and no chat sampling.

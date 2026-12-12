@@ -11,6 +11,8 @@ The test title was **PS5LLM-MoE** (`PPSA99578`), previously called PS5LM Streami
 | ftpsrv | `dc45a4924789eb67905d5934eed3227b16e3dce8` |
 | ps5-homebrew-ui | `bf44d80384d5b8f8f4f213cf98d748887211328d` |
 
-The source workspace contained modified llama.cpp and ftpsrv submodules, local packaging tool changes and an extra `0043` resolver logging patch. Upstream already includes `0040-moe-stream.patch`. These revisions identify the base, not a byte-for-byte reconstruction of the binary. Local diffs and binaries are not distributed here.
+The [picker patch](../huihui-picker.patch) adds the Huihui subfolder and its fixed streaming plan to the console library. Upstream includes `0040-moe-stream.patch`, but streaming support alone does not add the picker entry. Follow [setup](setup.md) to enable auto-load.
+
+The test workspace also contained modified llama.cpp and ftpsrv submodules, local packaging tool changes and an extra `0043` resolver logging patch. These revisions identify the base, not a byte-for-byte reconstruction of the binary. Those additional changes and binaries are not distributed here.
 
 Use curl for HTTP checks, Bun for the benchmark, and Docker Compose only for the optional bridge or DNS project. An agent can use [PS5Upload MCP](../../docs/ps5upload-mcp.md); an HTTP client does not require it.

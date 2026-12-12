@@ -29,4 +29,10 @@ for (const path of files) {
   }
 }
 assert(profiles > 0 && links > 0, "Run from the repository root");
+const launch = await Bun.file("ps5llm/profiles/autoload.json").json();
+const standard = (await Bun.file("ps5llm/profiles/huihui-112k.args").text()).trim().split("\n");
+assert.deepEqual(launch, { auto_load: true, default_model: standard[standard.indexOf("-m") + 1] });
+const picker = await Bun.file("ps5llm/huihui-picker.patch").text();
+assert(picker.includes(`kHuihui[] = "${launch.default_model}"`), "Picker and launch model differ");
+assert(picker.includes(`p.ctx = ${standard[standard.indexOf("-c") + 1]};`), "Picker and launch context differ");
 console.log(`Checked ${files.size} files, ${links} local links, ${profiles} profiles`);

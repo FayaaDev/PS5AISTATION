@@ -16,7 +16,7 @@ This work builds on **[cobanov/PS5LM](https://github.com/cobanov/PS5LM)** ([offi
 | [Benchmarks](ps5llm/benchmarks/README.md) | Bun client against a running server | [Original Qwen results](ps5llm/benchmarks/results/qwen4-35b.md) |
 | [APR investigation](ps5llm/experiments/apr/README.md) | Hardware-assisted streaming experiment | **PR Welcomed** |
 
-**DNS isn't an inference dependency.** If you already have a compatible PS5LM runtime, go straight to [getting started](docs/getting-started.md). The runtime and weights are external downloads.
+**Open PS5LLM-MoE to start Huihui Qwen4-35B at 112K.** After [one-time setup](ps5llm/docs/setup.md), the app loads the model on every fresh launch. No PC, PS5Upload or DNS service is needed to start it. The runtime and weights are external downloads.
 
 ## Inside the console
 

@@ -13,6 +13,14 @@ Put only the BotFather token on one line in `secrets/telegram-token`. To use ano
 
 Set `PS5LM_URL` in `.env` to the server root reachable from the bot container. Replace `host.docker.internal` with the console's address for a separate PS5. Set `PS5LM_MODEL` to the exact `data[].id` from `GET /v1/models`, including the full path if returned.
 
+For a remote bridge, add the exact scheme, hostname and port used by the container to `/data/PS5LM/env.txt` on the console. For example, if `PS5LM_URL=http://console.home.arpa:8081`, add:
+
+```text
+LLAMA_ARG_CORS_ORIGINS=http://console.home.arpa:8081
+```
+
+Preserve the streaming variables and any other required origins (comma-separated). Restart PS5LLM-MoE once after editing. A working LAN check can still mean HTTP 403 for the bot if it uses a different address.
+
 ```sh
 docker compose build
 docker compose run --rm --no-deps telegram-huihui --check
@@ -29,8 +37,9 @@ Set `TELEGRAM_OWNER_ID` to **your** numeric sender ID in `.env`. Only that sende
 ```sh
 docker compose up -d telegram-huihui
 docker compose logs -f telegram-huihui
-docker compose down
 ```
+
+Leave the bridge running. It keeps polling while the console is offline and can answer new messages as soon as the model is ready. To test from the running container without starting another poller, run `docker compose exec telegram-huihui bun /app/telegram-huihui.mjs --check`, then send a private message. Use `docker compose down` only to stop the bridge.
 
 ## Usage and data lifetime
 
