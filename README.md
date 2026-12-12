@@ -4,6 +4,8 @@ We ran an **uncensored 35B language model on a PlayStation 5**, gave it a **114,
 
 This work builds on **[cobanov/PS5LM](https://github.com/cobanov/PS5LM)** ([official site](https://ps5lm.cobanov.dev/)). Our coding agent interacted with the console through **[phantomptr/PS5Upload](https://github.com/phantomptr/ps5upload)** and its MCP server.
 
+![PS5AIStation architecture: Telegram connects to PS5LM on the PS5 through a Docker bridge. PS5Upload MCP connects separately for console management.](docs/ps5aistation-architecture.svg)
+
 ## Choose a project
 
 | Start here | What runs where | Recorded status |
