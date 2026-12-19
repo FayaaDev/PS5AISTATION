@@ -15,7 +15,9 @@ To stop inference, wait for an idle slot and press **✕** on the running entry 
 
 ## Build the picker
 
-The [source patch](../huihui-picker.patch) targets the [pinned PS5LM checkout](prerequisites.md). It scans the Huihui folder, checks both shard sizes and uses the [112K arguments](../profiles/huihui-112k.args) instead of the automatic planner for this exact model. Changing the general cache or context settings does not alter this entry.
+The [source patch](../huihui-picker.patch) targets the [pinned PS5LM checkout](prerequisites.md). It scans the Huihui folder, checks both shard sizes and uses the [112K arguments](../profiles/huihui-112k.args) instead of the automatic planner for this exact model.
+
+The picker also offers Qwen3-VL 30B Instruct Q4_K_M with a 122K (124,928-token) context and a 4 GiB streaming cache. Place `Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf` and its `mmproj-Qwen3-VL-30B-A3B-Instruct-F16.gguf` projector (Unsloth's `mmproj-F16.gguf`, renamed) directly in `/data/PS5LM/models/`. Both files are required for this entry. Select it under **Models → On this PS5**. The saved Huihui launch default stays in place. General cache and context settings do not change either streaming plan.
 
 From a separate copy of the prepared PS5LM build workspace, set `STATION` to this repository’s absolute path. In the upstream [Linux build environment](https://github.com/cobanov/PS5LM/blob/95dc512fc3b469341e8f42e72203ec0df78b08b1/docs/BUILDING.md), run:
 

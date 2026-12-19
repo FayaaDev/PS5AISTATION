@@ -45,7 +45,7 @@ index 9c5b4b3..bb3ddce 100644
      m.mmproj = find_mmproj(path, m.n_embd);
      if (!m.mmproj.empty()) {
          struct stat st = {};
-@@ -473,6 +485,25 @@ Plan plan_model(const ModelInfo & m, double budget_gib, uint32_t ctx_cap, const
+@@ -473,6 +485,45 @@ Plan plan_model(const ModelInfo & m, double budget_gib, uint32_t ctx_cap, const
          dmode = "off";
      }
      Plan p;
@@ -68,6 +68,26 @@ index 9c5b4b3..bb3ddce 100644
 +                   "--spec-ngram-mod-n-max", "128" };
 +        return p;
 +    }
++    if (m.path == kQwen3VL) {
++        if (!m.ok || m.arch != "qwen3vlmoe" || m.file_bytes != 18556688096ULL ||
++            m.mmproj != kQwen3VLProjector || m.mmproj_bytes != 1083500224ULL) {
++            p.why = m.error.empty() ? "Qwen3-VL: missing or incomplete model or projector" : m.error;
++            return p;
++        }
++        p.fits = true;
++        p.ctx = 124928;
++        p.ubatch = 32;
++        p.kv_type = "q4_0";
++        p.kv_gib = kv_bytes_per_token(m, p.kv_type) * p.ctx / kGiB;
++        p.why = "122K context, images, 4 GiB MoE streaming cache";
++        p.args = { "-m", m.path, "--mmproj", m.mmproj, "--moe-stream", "--moe-cache-mib", "4096",
++                   "-ngl", "999", "-fit", "off", "-lm", "none", "-lzm", "off",
++                   "-c", std::to_string(p.ctx), "-fa", "on", "-ctk", p.kv_type, "-ctv", p.kv_type,
++                   "-b", "512", "-ub", std::to_string(p.ubatch), "-np", "1", "-ctxcp", "1",
++                   "-cram", "0", "--host", "0.0.0.0", "--port", "8081", "-lv", "4" };
++        return p;
++    }
++
      const Preset * preset = find_preset(m);
      if (preset && preset->max_ctx) {
          ctx_cap = std::min(ctx_cap, preset->max_ctx);
@@ -75,11 +95,13 @@ diff --git a/ps5/app/model_plan.hpp b/ps5/app/model_plan.hpp
 index 25a6033..44e6924 100644
 --- a/ps5/app/model_plan.hpp
 +++ b/ps5/app/model_plan.hpp
-@@ -16,6 +16,8 @@
+@@ -16,6 +16,10 @@
 
  namespace ps5lm {
 
 +inline constexpr char kHuihui[] = "/data/PS5LM/models/huihui/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf";
++inline constexpr char kQwen3VL[] = "/data/PS5LM/models/Qwen3-VL-30B-A3B-Instruct-Q4_K_M.gguf";
++inline constexpr char kQwen3VLProjector[] = "/data/PS5LM/models/mmproj-Qwen3-VL-30B-A3B-Instruct-F16.gguf";
 +
  struct ModelInfo {
      std::string path;
@@ -88,7 +110,7 @@ diff --git a/ps5/app/model_plan_test.cpp b/ps5/app/model_plan_test.cpp
 index 1397cd6..8489980 100644
 --- a/ps5/app/model_plan_test.cpp
 +++ b/ps5/app/model_plan_test.cpp
-@@ -56,6 +56,19 @@ bool has_args(const ps5lm::Plan & p, const char * flag, const char * value) {
+@@ -56,6 +56,33 @@ bool has_args(const ps5lm::Plan & p, const char * flag, const char * value) {
 
  int main(int argc, char ** argv) {
      const double budget = 11.38;
@@ -104,6 +126,20 @@ index 1397cd6..8489980 100644
 +        assert(has_args(p, "--moe-stream", "--moe-cache-mib") && has_args(p, "--moe-cache-mib", "8192"));
 +        h.path.erase(h.path.find("huihui/"), 7);
 +        assert(!ps5lm::plan_model(h, budget).fits);
++    }
++    {
++        ps5lm::ModelInfo m;
++        m.path = ps5lm::kQwen3VL;
++        m.arch = "qwen3vlmoe";
++        m.ok = true;
++        m.file_bytes = 18556688096ULL;
++        assert(!ps5lm::plan_model(m, budget).fits);
++        m.mmproj = ps5lm::kQwen3VLProjector;
++        m.mmproj_bytes = 1083500224ULL;
++        const auto p = ps5lm::plan_model(m, budget);
++        assert(p.fits && p.ctx == 124928 && p.ubatch == 32 && has_args(p, "-c", "124928"));
++        assert(has_args(p, "--mmproj", ps5lm::kQwen3VLProjector));
++        assert(has_args(p, "--moe-stream", "--moe-cache-mib") && has_args(p, "--moe-cache-mib", "4096"));
 +    }
 
      // A decision model (Clef is Qwen 3.5 9B with a decision head): found from
